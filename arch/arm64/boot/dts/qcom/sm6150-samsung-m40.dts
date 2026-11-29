@@ -9,7 +9,6 @@
 	compatible = "samsung,m40", "qcom,qcs615", "qcom,sm6150";
 	qcom,board-id = <0x22 0x08>;
 
-
 	aliases {
 		mmc0 = &sdhc_1;
 		mmc1 = &sdhc_2;
@@ -18,6 +17,7 @@
 	chosen {
 		#address-cells = <2>;
 		#size-cells = <2>;
+		ranges;
 
 		framebuffer@9c000000 {
 			compatible = "simple-framebuffer";
@@ -27,7 +27,6 @@
 			stride = <4320>;
 			/* Confirm pixel order and stride against the bootloader framebuffer. */
 			format = "a8r8g8b8";
-			clocks = <&gcc GCC_DISP_HF_AXI_CLK>;
 		};
 	};
 
