@@ -139,6 +139,10 @@
 	firmware-name = "qcom/m40/venus.mdt";
 };
 
+&aggre1_noc {
+	/delete-property/ clocks;
+};
+
 &tlmm {
 	/*
 	 * Bring-up superset of pins owned by peripherals that may be
