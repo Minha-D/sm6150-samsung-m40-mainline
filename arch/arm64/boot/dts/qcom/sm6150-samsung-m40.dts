@@ -141,9 +141,6 @@
 
 &aggre1_noc {
 	/delete-property/ clocks;
-	clocks = <&gcc GCC_AGGRE_USB2_SEC_AXI_CLK>,
-				 <&gcc GCC_AGGRE_USB3_PRIM_AXI_CLK>,
-				 <&rpmhcc RPMH_IPA_CLK>;
 };
 
 &tlmm {
