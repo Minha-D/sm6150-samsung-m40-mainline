@@ -141,6 +141,9 @@
 
 &aggre1_noc {
 	/delete-property/ clocks;
+	clocks = <&gcc GCC_AGGRE_USB2_SEC_AXI_CLK>,
+				 <&gcc GCC_AGGRE_USB3_PRIM_AXI_CLK>,
+				 <&rpmhcc RPMH_IPA_CLK>;
 };
 
 &tlmm {
@@ -182,10 +185,13 @@
 };
 
 &usb_qmpphy {
-	status = "disabled";
+	vdda-phy-supply = <&vreg_l4a_0p9>;
+	vdda-pll-supply = <&vreg_l11a_1p8>;
+	status = "okay";
 };
 
 &usb_1 {
+	qcom,select-utmi-as-pipe-clk;
 	dr_mode = "peripheral";
 	maximum-speed = "high-speed";
 	phys = <&usb_1_hsphy>;
