@@ -38,7 +38,7 @@
 		pinctrl-0 = <&bl_i2c_default>;
 		#address-cells = <1>;
 		#size-cells = <0>;
-		status = "disabled";
+		status = "okay";
 
 	};
 
@@ -55,13 +55,13 @@
 		pinctrl-names = "default";
 		pinctrl-0 = <&lcd_bias_default>;                 /* gpio 25, 97, 103 */
 
-		regulators {
+		regulators-boost {                      /* cell 8 (vboost): defaults */
 			compatible = "ti,lm363x-regulator";
-			#address-cells = <1>;
-			#size-cells = <0>;
+};
 
-			enable-gpios = <&tlmm 97 GPIO_ACTIVE_HIGH>,   /* ENP -> vpos */
-				       <&tlmm 103 GPIO_ACTIVE_HIGH>;  /* ENN -> vneg */
+		regulators-pos {                        /* cell 9 */
+			compatible = "ti,lm363x-regulator";
+			enable-gpios = <&tlmm 97 GPIO_ACTIVE_HIGH>;                 /* ENP */
 
 			lcd_vpos: vpos {
 				regulator-name = "lcd_vpos";
@@ -69,6 +69,12 @@
 				regulator-max-microvolt = <5500000>;
 				regulator-enable-ramp-delay = <1500>;
 			};
+};
+
+		regulators-neg {                        /* cell 10 */
+			compatible = "ti,lm363x-regulator";
+			enable-gpios = <&tlmm 97 GPIO_ACTIVE_HIGH>,             /* index 0, unused here */
+				       <&tlmm 103 GPIO_ACTIVE_HIGH>;                /* index 1 = ENN */
 
 			lcd_vneg: vneg {
 				regulator-name = "lcd_vneg";
@@ -76,7 +82,6 @@
 				regulator-max-microvolt = <5500000>;
 				regulator-enable-ramp-delay = <15000>;
 			};
-			/* no vboost node: Samsung never programs it, keep the default */
 		};
 
 		backlight {
@@ -87,22 +92,23 @@
 			led@0 {
 				reg = <0>;
 				led-sources = <0 1 2 3>;          /* BL_EN write = 0x1F */
-				label = "white:backlight";
+				label = "white:backlight_cluster";
+				linux,default-trigger = "backlight";
 			};
 		};
 	};
 };
 
 &display_panel {
-	compatible = "csot,nt36672a-pm6300jb1";
+	compatible = "mdss,nt36672a-pm6300jb1";
 	vddpos-supply = <&lcd_vpos>;         /* LM36274 vpos, ENP tlmm 97 */
 	vddneg-supply = <&lcd_vneg>;         /* LM36274 vneg, ENN tlmm 103 */
 
-	status = "disabled";
+	status = "okay";
 };
 
 &i2c1 {
-	status = "disabled";
+	status = "okay";
 	clock-frequency = <400000>;
 
 	novatek_ts: touchscreen@62 {
