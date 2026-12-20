@@ -3,11 +3,13 @@
 // Generated with linux-mdss-dsi-panel-driver-generator from vendor device tree:
 //   Copyright (c) 2013, The Linux Foundation. All rights reserved. (FIXME)
 
+#include <linux/array_size.h>
 #include <linux/backlight.h>
 #include <linux/delay.h>
 #include <linux/device-id/of.h>
 #include <linux/gpio/consumer.h>
 #include <linux/module.h>
+#include <linux/regulator/consumer.h>
 
 #include <drm/drm_mipi_dsi.h>
 #include <drm/drm_modes.h>
@@ -17,6 +19,7 @@
 struct nt36672a_pm6300jb1 {
 	struct drm_panel panel;
 	struct mipi_dsi_device *dsi;
+	struct regulator_bulk_data supplies[3];
 	struct gpio_desc *reset_gpio;
 };
 
@@ -24,6 +27,42 @@ static inline
 struct nt36672a_pm6300jb1 *to_nt36672a_pm6300jb1(struct drm_panel *panel)
 {
 	return container_of_const(panel, struct nt36672a_pm6300jb1, panel);
+}
+
+static int nt36672a_pm6300jb1_power_on(struct nt36672a_pm6300jb1 *ctx)
+{
+	int ret;
+
+	/* Order and delays are a first guess: verify against downstream power-on */
+	ret = regulator_enable(ctx->supplies[0].consumer);	/* vddr (VDDI 1.8 V) */
+	if (ret < 0)
+		return ret;
+	usleep_range(2000, 3000);
+
+	ret = regulator_enable(ctx->supplies[1].consumer);	/* vddpos (LM36274, ENP) */
+	if (ret < 0)
+		goto err_vddr;
+	usleep_range(5000, 6000);
+
+	ret = regulator_enable(ctx->supplies[2].consumer);	/* vddneg (LM36274, ENN) */
+	if (ret < 0)
+		goto err_vddpos;
+	usleep_range(5000, 6000);
+
+	return 0;
+
+err_vddpos:
+	regulator_disable(ctx->supplies[1].consumer);
+err_vddr:
+	regulator_disable(ctx->supplies[0].consumer);
+	return ret;
+}
+
+static void nt36672a_pm6300jb1_power_off(struct nt36672a_pm6300jb1 *ctx)
+{
+	regulator_disable(ctx->supplies[2].consumer);
+	regulator_disable(ctx->supplies[1].consumer);
+	regulator_disable(ctx->supplies[0].consumer);
 }
 
 static void nt36672a_pm6300jb1_reset(struct nt36672a_pm6300jb1 *ctx)
@@ -305,7 +344,11 @@ static int nt36672a_pm6300jb1_on(struct nt36672a_pm6300jb1 *ctx)
 	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x53, 0x24);
 	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x51, 0x00);
 	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xff, 0x10);
-	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x11, 0x00);
+
+	mipi_dsi_dcs_exit_sleep_mode_multi(&dsi_ctx);
+	mipi_dsi_msleep(&dsi_ctx, 120);	/* verify against downstream on-command delay */
+	mipi_dsi_dcs_set_display_on_multi(&dsi_ctx);
+	mipi_dsi_msleep(&dsi_ctx, 20);
 
 	return dsi_ctx.accum_err;
 }
@@ -329,12 +372,19 @@ static int nt36672a_pm6300jb1_prepare(struct drm_panel *panel)
 	struct device *dev = &ctx->dsi->dev;
 	int ret;
 
+	ret = nt36672a_pm6300jb1_power_on(ctx);
+	if (ret < 0) {
+		dev_err(dev, "Failed to enable regulators: %d\n", ret);
+		return ret;
+	}
+
 	nt36672a_pm6300jb1_reset(ctx);
 
 	ret = nt36672a_pm6300jb1_on(ctx);
 	if (ret < 0) {
 		dev_err(dev, "Failed to initialize panel: %d\n", ret);
 		gpiod_set_value_cansleep(ctx->reset_gpio, 1);
+		nt36672a_pm6300jb1_power_off(ctx);
 		return ret;
 	}
 
@@ -352,6 +402,7 @@ static int nt36672a_pm6300jb1_unprepare(struct drm_panel *panel)
 		dev_err(dev, "Failed to un-initialize panel: %d\n", ret);
 
 	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
+	nt36672a_pm6300jb1_power_off(ctx);
 
 	return 0;
 }
@@ -391,7 +442,7 @@ static int nt36672a_pm6300jb1_bl_update_status(struct backlight_device *bl)
 
 	dsi->mode_flags &= ~MIPI_DSI_MODE_LPM;
 
-	ret = mipi_dsi_dcs_set_display_brightness_large(dsi, brightness);
+	ret = mipi_dsi_dcs_set_display_brightness(dsi, brightness);
 	if (ret < 0)
 		return ret;
 
@@ -410,7 +461,7 @@ static int nt36672a_pm6300jb1_bl_get_brightness(struct backlight_device *bl)
 
 	dsi->mode_flags &= ~MIPI_DSI_MODE_LPM;
 
-	ret = mipi_dsi_dcs_get_display_brightness_large(dsi, &brightness);
+	ret = mipi_dsi_dcs_get_display_brightness(dsi, &brightness);
 	if (ret < 0)
 		return ret;
 
@@ -430,8 +481,8 @@ nt36672a_pm6300jb1_create_backlight(struct mipi_dsi_device *dsi)
 	struct device *dev = &dsi->dev;
 	const struct backlight_properties props = {
 		.type = BACKLIGHT_RAW,
-		.brightness = 256,
-		.max_brightness = 256,
+		.brightness = 255,
+		.max_brightness = 255,
 	};
 
 	return devm_backlight_device_register(dev, dev_name(dev), dev, dsi,
@@ -449,6 +500,14 @@ static int nt36672a_pm6300jb1_probe(struct mipi_dsi_device *dsi)
 				   DRM_MODE_CONNECTOR_DSI);
 	if (IS_ERR(ctx))
 		return PTR_ERR(ctx);
+
+	ctx->supplies[0].supply = "vddr";
+	ctx->supplies[1].supply = "vddpos";
+	ctx->supplies[2].supply = "vddneg";
+	ret = devm_regulator_bulk_get(dev, ARRAY_SIZE(ctx->supplies),
+				      ctx->supplies);
+	if (ret < 0)
+		return dev_err_probe(dev, ret, "Failed to get regulators\n");
 
 	ctx->reset_gpio = devm_gpiod_get(dev, "reset", GPIOD_OUT_HIGH);
 	if (IS_ERR(ctx->reset_gpio))
