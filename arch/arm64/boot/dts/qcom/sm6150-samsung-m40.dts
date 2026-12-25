@@ -111,9 +111,9 @@
 	status = "okay";
 	clock-frequency = <400000>;
 
-	novatek_ts: touchscreen@62 {
+	novatek_ts: touchscreen@1 {
 		compatible = "novatek,nt36672a-ts";
-		reg = <0x62>;
+		reg = <0x01>;
 		interrupts-extended = <&tlmm 89 IRQ_TYPE_EDGE_FALLING>;
 		vcc-supply = <&vreg_l18a_3p0>;
 		iovcc-supply = <&vreg_l15a_1p8>;
@@ -127,22 +127,22 @@
 };
 
 &gpu_zap_shader {
-	firmware-name = "qcom/m40/a612_zap.mdt";
+	firmware-name = "m40/a612_zap.mdt";
 };
 
 &remoteproc_adsp {
 	status = "disabled";
-	firmware-name = "qcom/m40/adsp.mdt";
+	firmware-name = "m40/adsp.mdt";
 };
 
 &remoteproc_cdsp {
 	status = "disabled";
-	firmware-name = "qcom/m40/cdsp.mdt";
+	firmware-name = "m40/cdsp.mdt";
 };
 
 &venus {
-	status = "disabled";
-	firmware-name = "qcom/m40/venus.mdt";
+	status = "okay";
+	firmware-name = "m40/venus.mdt";
 };
 
 &aggre1_noc {
