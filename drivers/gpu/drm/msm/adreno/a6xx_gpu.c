@@ -1478,8 +1478,18 @@ static int hw_init(struct msm_gpu *gpu)
 	}
 
 	ret = adreno_is_a7xx(adreno_gpu) ? a7xx_cp_init(gpu) : a6xx_cp_init(gpu);
-	if (ret)
+	if (ret) {
+		dev_err(&gpu->pdev->dev,
+			"cpdbg: int0=%08x cpint=%08x hwfault=%08x status=%08x sqe=%x rptr=%x wptr=%x\n",
+	  gpu_read(gpu, REG_A6XX_RBBM_INT_0_STATUS),
+			gpu_read(gpu, REG_A6XX_CP_INTERRUPT_STATUS),
+			gpu_read(gpu, REG_A6XX_CP_HW_FAULT),
+			gpu_read(gpu, REG_A6XX_RBBM_STATUS),
+			gpu_read(gpu, REG_A6XX_CP_SQE_CNTL),
+			gpu_read(gpu, REG_A6XX_CP_RB_RPTR),
+			gpu_read(gpu, REG_A6XX_CP_RB_WPTR));
 		goto out;
+	}
 
 	/*
 	 * Try to load a zap shader into the secure world. If successful
