@@ -1488,6 +1488,15 @@ static int hw_init(struct msm_gpu *gpu)
 			gpu_read(gpu, REG_A6XX_CP_SQE_CNTL),
 			gpu_read(gpu, REG_A6XX_CP_RB_RPTR),
 			gpu_read(gpu, REG_A6XX_CP_RB_WPTR));
+		void __iomem *gx = ioremap(0x0509100c, 4);	/* gpucc GX GDSCR */
+
+		dev_err(&gpu->pdev->dev,
+			"cpdbg2: gx_gdscr=%08x rb_cntl=%08x sqe_base=%016llx\n",
+	  gx ? readl(gx) : 0,
+			gpu_read(gpu, REG_A6XX_CP_RB_CNTL),
+			(u64)gpu_read64(gpu, REG_A6XX_CP_SQE_INSTR_BASE));
+		if (gx)
+			iounmap(gx);
 		goto out;
 	}
 
@@ -2191,9 +2200,10 @@ static int a6xx_pm_resume(struct msm_gpu *gpu)
 	dev_pm_opp_set_opp(&gpu->pdev->dev, opp);
 
 	pm_runtime_resume_and_get(gmu->dev);
-	pm_runtime_resume_and_get(gmu->gxpd);
+
 
 	ret = clk_bulk_prepare_enable(gpu->nr_clocks, gpu->grp_clks);
+	pm_runtime_resume_and_get(gmu->gxpd);
 	if (ret)
 		goto err_bulk_clk;
 
