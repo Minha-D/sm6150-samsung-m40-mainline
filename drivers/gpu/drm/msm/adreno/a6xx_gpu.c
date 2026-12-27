@@ -1170,6 +1170,14 @@ int a6xx_zap_shader_init(struct msm_gpu *gpu)
 			   A6XX_CP_APRIV_CNTL_CDREAD | \
 			   A6XX_CP_APRIV_CNTL_CDWRITE)
 
+static void cprw(struct msm_gpu *gpu, const char *where)
+{
+	gpu_write(gpu, REG_A6XX_CP_SCRATCH(0), 0xcafef00d);
+	dev_err(&gpu->pdev->dev, "cprw %s: scratch=%08x swrst=%08x\n", where,
+		gpu_read(gpu, REG_A6XX_CP_SCRATCH(0)),
+		gpu_read(gpu, REG_A6XX_RBBM_SW_RESET_CMD));
+}
+
 static int hw_init(struct msm_gpu *gpu)
 {
 	struct adreno_gpu *adreno_gpu = to_adreno_gpu(gpu);
@@ -1563,6 +1571,7 @@ out:
 
 	return ret;
 }
+
 
 static int a6xx_hw_init(struct msm_gpu *gpu)
 {
