@@ -412,6 +412,7 @@ static struct gdsc cx_gdsc = {
 
 static struct gdsc gx_gdsc = {
 	.gdscr = 0x100c,
+	.clamp_io_ctrl = 0x1508,
 	.en_rest_wait_val = 0x2,
 	.en_few_wait_val = 0x2,
 	.clk_dis_wait_val = 0x2,
@@ -419,7 +420,7 @@ static struct gdsc gx_gdsc = {
 		.name = "gx_gdsc",
 	},
 	.pwrsts = PWRSTS_OFF_ON,
-	.flags = POLL_CFG_GDSCR,
+	.flags = CLAMP_IO | POLL_CFG_GDSCR,
 };
 
 static struct clk_regmap *gpu_cc_qcs615_clocks[] = {

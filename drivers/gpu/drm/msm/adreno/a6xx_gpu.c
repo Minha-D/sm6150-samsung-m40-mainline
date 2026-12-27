@@ -1497,6 +1497,13 @@ static int hw_init(struct msm_gpu *gpu)
 			(u64)gpu_read64(gpu, REG_A6XX_CP_SQE_INSTR_BASE));
 		if (gx)
 			iounmap(gx);
+		void __iomem *cc = ioremap(0x05090000, 0x2000);
+
+		if (cc) {
+			dev_err(&gpu->pdev->dev, "cpdbg3: clamp=%08x gfx3d_cbcr=%08x\n",
+				readl(cc + 0x1508), readl(cc + 0x1054));
+			iounmap(cc);
+		}
 		goto out;
 	}
 
@@ -2200,10 +2207,10 @@ static int a6xx_pm_resume(struct msm_gpu *gpu)
 	dev_pm_opp_set_opp(&gpu->pdev->dev, opp);
 
 	pm_runtime_resume_and_get(gmu->dev);
-
+	pm_runtime_resume_and_get(gmu->gxpd);
 
 	ret = clk_bulk_prepare_enable(gpu->nr_clocks, gpu->grp_clks);
-	pm_runtime_resume_and_get(gmu->gxpd);
+
 	if (ret)
 		goto err_bulk_clk;
 
